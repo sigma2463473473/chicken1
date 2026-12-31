@@ -6,6 +6,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,7 +17,12 @@ public class GlowMixin {
     @Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
     private void chicken$glow(Entity e, CallbackInfoReturnable<Boolean> cir) {
         if (!Chicken.allowed()) return;
-        if ((e instanceof Player && Chicken.on("Player ESP"))
+        String type = e.getType().getDescriptionId();
+        if ((type.endsWith(".villager") && Chicken.on("Villager ESP"))
+                || (type.endsWith(".end_crystal") && Chicken.on("Crystal ESP"))
+                || (e instanceof ItemEntity item && item.getItem().is(Items.ELYTRA) && Chicken.on("Elytra ESP"))
+                || (e instanceof ItemEntity drop && drop.getItem().is(Items.TOTEM_OF_UNDYING) && Chicken.on("Totem ESP"))
+                || (e instanceof Player && Chicken.on("Player ESP"))
                 || (e instanceof Mob && Chicken.on("Mob ESP"))
                 || (e instanceof ItemEntity && Chicken.on("Item ESP"))) cir.setReturnValue(true);
     }
