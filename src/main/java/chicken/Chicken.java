@@ -20,11 +20,23 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class Chicken implements ClientModInitializer {
-    /** Modules that have working code. The rest show greyed out. */
-    public static final Set<String> READY = Set.of("Auto Totem", "Trigger Bot", "Auto Sprint",
-            "Auto Walk", "No Fall", "Spider", "Player ESP", "Mob ESP", "Item ESP",
-            "Fly", "Speed", "Step", "Jesus", "High Jump", "Auto Jump Reset",
-            "Villager ESP", "Crystal ESP", "Elytra ESP", "Totem ESP");
+    public static final Set<String> READY = Set.of(
+            "Aim Assist", "Anchor Macro", "Auto Crystal", "Auto Doublehand",
+            "Auto Hit Crystal", "Auto Jump Reset", "Auto Totem", "Crystal Optimizer",
+            "Double Anchor", "Elytra Swap", "Hitbox", "Hover Totem",
+            "Mace Bomber", "Mace Swap", "No Hit Delay", "Shield Breaker",
+            "Spear Swap", "Trigger Bot", "Reach", "Auto Gapple",
+            "Criticals", "Player ESP", "Mob ESP", "Item ESP",
+            "Villager ESP", "Crystal ESP", "Elytra ESP", "Totem ESP",
+            "Spawner ESP", "Storage ESP", "Ores ESP", "Ancient Debris ESP",
+            "X-Ray", "Portal ESP", "Hole ESP", "Block ESP",
+            "Shulker ESP", "Tracers", "Nametags", "Chest ESP",
+            "Ender Chest ESP", "Hopper ESP", "Furnace ESP", "Beacon ESP",
+            "Bed ESP", "Auto Sprint", "Speed", "Fly",
+            "Elytra Fly", "No Fall", "Step", "Spider",
+            "Jesus", "Scaffold", "Safe Walk", "No Slow",
+            "Velocity", "Long Jump", "High Jump", "Inventory Move",
+            "Auto Walk");
     public static final Set<String> ENABLED = new HashSet<>();
     private boolean walking, stepping, wasOnGround;
 
@@ -43,6 +55,8 @@ public class Chicken implements ClientModInitializer {
     public void onInitializeClient() {
         KeyMapping open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.chickenclient.menu",
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
+        Extra.register();
+        Esp.register();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.setScreenAndShow(new Menu());
             tick(mc);
@@ -62,6 +76,9 @@ public class Chicken implements ClientModInitializer {
         }
         if (!active) return;
 
+        Extra.tick(mc, p);
+        Esp.tick(mc, p);
+
         if (on("Auto Sprint") && mc.options.keyUp.isDown() && !p.horizontalCollision) p.setSprinting(true);
 
         if (on("No Fall") && p.fallDistance > 2 && !p.isFallFlying())
@@ -74,19 +91,27 @@ public class Chicken implements ClientModInitializer {
 
         boolean step = on("Step");
         if (step || stepping) {
-            p.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(step ? 1.0 : 0.6);
+            p.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(step ? Settings.get("Step Height") : 0.6);
             stepping = step;
         }
 
         if (on("Fly")) {
             Vec3 v = p.getDeltaMovement();
             double y = mc.options.keyJump.isDown() ? 0.4 : mc.options.keyShift.isDown() ? -0.4 : 0;
-            p.setDeltaMovement(v.x, y, v.z);
+            double speed = Settings.get("Fly Speed");
+            Vec3 move = Extra.input(mc, p).scale(speed);
+            p.setDeltaMovement(move.x, y == 0 ? 0 : Math.signum(y) * speed, move.z);
         }
 
         if (on("Speed") && p.onGround()) {
             Vec3 v = p.getDeltaMovement();
-            p.setDeltaMovement(v.x * 1.3, v.y, v.z * 1.3);
+            // Capped, so it cannot keep building up on ice.
+            double factor = Settings.get("Speed");
+            double now = Math.hypot(v.x, v.z);
+            if (now > 0.01) {
+                double scale = Math.min(now * factor, 0.29 * factor) / now;
+                p.setDeltaMovement(v.x * scale, v.y, v.z * scale);
+            }
         }
 
         if (on("Jesus") && (p.isInWater() || p.isInLava()) && !mc.options.keyShift.isDown()) {
@@ -96,7 +121,7 @@ public class Chicken implements ClientModInitializer {
 
         if (on("High Jump") && wasOnGround && !p.onGround() && mc.options.keyJump.isDown()) {
             Vec3 v = p.getDeltaMovement();
-            p.setDeltaMovement(v.x, 0.7, v.z);
+            p.setDeltaMovement(v.x, Settings.get("Jump Power"), v.z);
         }
         wasOnGround = p.onGround();
 

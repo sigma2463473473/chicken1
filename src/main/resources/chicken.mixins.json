@@ -1,2 +1,2 @@
 { "required": true, "package": "chicken.mixin", "compatibilityLevel": "JAVA_25",
-  "client": ["GlowMixin"], "injectors": { "defaultRequire": 1 } }
+  "client": ["GlowMixin", "HitboxMixin"], "injectors": { "defaultRequire": 1 } }

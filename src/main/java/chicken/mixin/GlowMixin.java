@@ -15,15 +15,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Minecraft.class)
 public class GlowMixin {
     @Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
-    private void chicken$glow(Entity e, CallbackInfoReturnable<Boolean> cir) {
+    private void chicken$glow(Entity entity, CallbackInfoReturnable<Boolean> cir) {
         if (!Chicken.allowed()) return;
-        String type = e.getType().getDescriptionId();
-        if ((type.endsWith(".villager") && Chicken.on("Villager ESP"))
-                || (type.endsWith(".end_crystal") && Chicken.on("Crystal ESP"))
-                || (e instanceof ItemEntity item && item.getItem().is(Items.ELYTRA) && Chicken.on("Elytra ESP"))
-                || (e instanceof ItemEntity drop && drop.getItem().is(Items.TOTEM_OF_UNDYING) && Chicken.on("Totem ESP"))
-                || (e instanceof Player && Chicken.on("Player ESP"))
-                || (e instanceof Mob && Chicken.on("Mob ESP"))
-                || (e instanceof ItemEntity && Chicken.on("Item ESP"))) cir.setReturnValue(true);
+        String type = entity.getType().getDescriptionId();
+        if (type.endsWith(".villager") && Chicken.on("Villager ESP")
+                || type.endsWith(".end_crystal") && Chicken.on("Crystal ESP")
+                || entity instanceof ItemEntity elytra && elytra.getItem().is(Items.ELYTRA) && Chicken.on("Elytra ESP")
+                || entity instanceof ItemEntity totem && totem.getItem().is(Items.TOTEM_OF_UNDYING) && Chicken.on("Totem ESP")
+                || entity instanceof Player && Chicken.on("Player ESP")
+                || entity instanceof Mob && Chicken.on("Mob ESP")
+                || entity instanceof ItemEntity && Chicken.on("Item ESP")) {
+            cir.setReturnValue(true);
+        }
     }
 }
