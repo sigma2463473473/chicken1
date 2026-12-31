@@ -1,0 +1,2 @@
+{ "required": true, "package": "chicken.mixin", "compatibilityLevel": "JAVA_25",
+  "client": ["GlowMixin"], "injectors": { "defaultRequire": 1 } }
