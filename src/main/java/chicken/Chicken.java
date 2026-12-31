@@ -10,6 +10,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
@@ -21,9 +22,11 @@ import java.util.Set;
 public class Chicken implements ClientModInitializer {
     /** Modules that have working code. The rest show greyed out. */
     public static final Set<String> READY = Set.of("Auto Totem", "Trigger Bot", "Auto Sprint",
-            "Auto Walk", "No Fall", "Spider", "Player ESP", "Mob ESP", "Item ESP");
+            "Auto Walk", "No Fall", "Spider", "Player ESP", "Mob ESP", "Item ESP",
+            "Fly", "Speed", "Step", "Jesus", "High Jump", "Auto Jump Reset",
+            "Villager ESP", "Crystal ESP", "Elytra ESP", "Totem ESP");
     public static final Set<String> ENABLED = new HashSet<>();
-    private boolean walking;
+    private boolean walking, stepping, wasOnGround;
 
     public static boolean on(String name) { return ENABLED.contains(name); }
 
@@ -68,6 +71,36 @@ public class Chicken implements ClientModInitializer {
             Vec3 v = p.getDeltaMovement();
             p.setDeltaMovement(v.x, 0.2, v.z);
         }
+
+        boolean step = on("Step");
+        if (step || stepping) {
+            p.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(step ? 1.0 : 0.6);
+            stepping = step;
+        }
+
+        if (on("Fly")) {
+            Vec3 v = p.getDeltaMovement();
+            double y = mc.options.keyJump.isDown() ? 0.4 : mc.options.keyShift.isDown() ? -0.4 : 0;
+            p.setDeltaMovement(v.x, y, v.z);
+        }
+
+        if (on("Speed") && p.onGround()) {
+            Vec3 v = p.getDeltaMovement();
+            p.setDeltaMovement(v.x * 1.3, v.y, v.z * 1.3);
+        }
+
+        if (on("Jesus") && (p.isInWater() || p.isInLava()) && !mc.options.keyShift.isDown()) {
+            Vec3 v = p.getDeltaMovement();
+            p.setDeltaMovement(v.x, 0.1, v.z);
+        }
+
+        if (on("High Jump") && wasOnGround && !p.onGround() && mc.options.keyJump.isDown()) {
+            Vec3 v = p.getDeltaMovement();
+            p.setDeltaMovement(v.x, 0.7, v.z);
+        }
+        wasOnGround = p.onGround();
+
+        if (on("Auto Jump Reset") && p.hurtTime == 9 && p.onGround()) p.jumpFromGround();
 
         if (on("Auto Totem") && p.containerMenu == p.inventoryMenu
                 && !p.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
